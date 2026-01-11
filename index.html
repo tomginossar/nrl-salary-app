@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>אפליקציית השכר של N.R.L</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --main-black:#111;
+  --main-white:#fff;
+  --main-gray:#e0e0e0;
+  --main-darkgray:#333;
+  --accent-blue:#2196f3;
+  --accent-orange:#ff9800;
+  --accent-red:#f44336;
+  --shadow:0 4px 12px rgba(0,0,0,0.15);
+}
+body { font-family: Arial,sans-serif; margin:0; padding:0; background:var(--main-gray); color:var(--main-black);}
+.container { padding:16px; max-width:480px; margin:auto; }
+section { display:none; background:var(--main-white); border-radius:16px; padding:20px; margin-top:20px; box-shadow:var(--shadow); transition:0.3s; }
+h2,h3 { text-align:center; color:var(--main-darkgray); }
+button,input,select { width:100%; padding:14px; margin-top:10px; font-size:16px; border-radius:12px; border:none; box-shadow:0 2px 6px rgba(0,0,0,0.1); transition:0.2s; box-sizing:border-box; }
+button { background:var(--main-black); color:var(--main-white); font-weight:bold; cursor:pointer; }
+button:hover{ background:var(--accent-blue); }
+button:active{ transform:scale(0.97); }
+.entry { border-bottom:1px solid #ddd; padding:8px 0; font-size:15px; }
+.result { font-weight:bold; margin-top:10px; text-align:center; font-size:16px; }
+canvas { margin-top:16px; border-radius:12px; background:#f9f9f9; max-width:100%; }
+button svg { vertical-align:middle; margin-left:8px; fill:#fff; width:18px; height:18px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Welcome Page -->
+  <section id="welcomePage">
+    <h2>ברוך הבא לאפליקציית השכר של N.R.L</h2>
+    <button onclick="goToPage('namePage')">התחל
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- Name Page -->
+  <section id="namePage">
+    <h3>הזן שם עובד/ת</h3>
+    <input type="text" id="workerName" placeholder="שם מלא">
+    <button onclick="saveName()">שמור והמשך
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- Main Menu -->
+  <section id="mainMenu">
+    <h2>שלום, <span id="displayName"></span></h2>
+    <button onclick="goToPage('dailyPage')">הזנת שעות יומית
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+    <button onclick="goToPage('monthlyPage')">מידע חודשי
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+    <button onclick="goToPage('weeklyPage')">גרף שבועי
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+    <button onclick="goToPage('historyPage')">היסטוריה
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+    <button onclick="goToPage('settingsPage')">הגדרות
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- Daily Page -->
+  <section id="dailyPage">
+    <h3>הזנת שעות יומית</h3>
+    <input type="date" id="dailyDate">
+    <input type="time" id="dailyIn">
+    <input type="time" id="dailyOut">
+    <div id="dailyResult" class="result"></div>
+    <button onclick="saveDay()">שמור יום עבודה
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+    <button onclick="goToPage('mainMenu')">חזור לתפריט
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- Monthly Page -->
+  <section id="monthlyPage">
+    <h3>מידע חודשי</h3>
+    <input type="month" id="monthPicker">
+    <div id="monthlyResult" class="result"></div>
+    <canvas id="monthlyChart" width="400" height="200"></canvas>
+    <button onclick="goToPage('mainMenu')">חזור לתפריט
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- Weekly Chart Page -->
+  <section id="weeklyPage">
+    <h3>גרף שבועי</h3>
+    <canvas id="weeklyChart" width="400" height="200"></canvas>
+    <button onclick="goToPage('mainMenu')">חזור לתפריט
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- History Page -->
+  <section id="historyPage">
+    <h3>היסטוריה</h3>
+    <div id="historyList"></div>
+    <button onclick="goToPage('mainMenu')">חזור לתפריט
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+  <!-- Settings Page -->
+  <section id="settingsPage">
+    <h3>הגדרות שכר</h3>
+    מינימום שעות בסיס:
+    <input type="number" id="baseHours">
+    שעות נוספות 125%:
+    <input type="number" id="ot125">
+    שכר לשעה:
+    <input type="number" id="rate">
+    <button onclick="saveSettings()">שמור הגדרות
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+    <button onclick="goToPage('mainMenu')">חזור לתפריט
+      <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></svg>
+    </button>
+  </section>
+
+</div>
+
+<script>
+const STORAGE_KEY="nrlSalaryApp";
+let monthlyChart=null, weeklyChart=null;
+
+// ===== PAGE NAV =====
+function goToPage(id){
+  document.querySelectorAll("section").forEach(s=>s.style.display="none");
+  document.getElementById(id).style.display="block";
+  if(id==="mainMenu") displayWorkerName();
+  if(id==="historyPage") renderHistory();
+  if(id==="monthlyPage") renderMonthlyChart();
+  if(id==="weeklyPage") renderWeeklyChart();
+}
+
+// ===== DATA =====
+function loadData(){ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {name:null,settings:{baseHours:6,ot125:2,rate:60},entries:[]}; }
+function saveData(d){ localStorage.setItem(STORAGE_KEY,JSON.stringify(d)); }
+
+// ===== NAME =====
+function saveName(){
+  const name=document.getElementById("workerName").value.trim();
+  if(!name) return alert("יש להזין שם");
+  const d=loadData(); d.name=name; saveData(d); goToPage("mainMenu");
+}
+function displayWorkerName(){
+  const d=loadData();
+  document.getElementById("displayName").innerText=d.name || "";
+}
+
+// ===== TIME HELPERS =====
+function timeToMinutes(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+function round(n){ return Math.round(n*100)/100; }
+function calculatePay(totalH,s){
+  const base=Math.min(totalH,s.baseHours);
+  const ot125=Math.min(Math.max(totalH-s.baseHours,0),s.ot125);
+  const ot150=Math.max(totalH-s.baseHours-s.ot125,0);
+  const pay=base*s.rate + ot125*s.rate*1.25 + ot150*s.rate*1.5;
+  return {base,ot125,ot150,pay};
+}
+
+// ===== DAILY =====
+document.getElementById("dailyIn")?.addEventListener("input",updateDailyResult);
+document.getElementById("dailyOut")?.addEventListener("input",updateDailyResult);
+document.getElementById("dailyDate")?.addEventListener("input",updateDailyResult);
+
+function updateDailyResult(){
+  const date=document.getElementById("dailyDate").value;
+  const tIn=document.getElementById("dailyIn").value;
+  const tOut=document.getElementById("dailyOut").value;
+  if(!date||!tIn||!tOut) return;
+  const minutes=timeToMinutes(tOut)-timeToMinutes(tIn);
+  if(minutes<=0) return;
+  const data=loadData();
+  const totalH=minutes/60;
+  const r=calculatePay(totalH,data.settings);
+  document.getElementById("dailyResult").innerHTML=`
+    ⏱ סה״כ שעות: ${round(totalH)}<br>
+    בסיס: ${r.base} | 125%: ${r.ot125} | 150%: ${r.ot150}<br>
+    💰 שכר יומי: ₪${round(r.pay)}
+  `;
+}
+
+// ===== SAVE DAY =====
+function saveDay(){
+  const date=document.getElementById("dailyDate").value;
+  const tIn=document.getElementById("dailyIn").value;
+  const tOut=document.getElementById("dailyOut").value;
+  if(!date||!tIn||!tOut) return alert("יש למלא את כל השדות");
+  const minutes=timeToMinutes(tOut)-timeToMinutes(tIn);
+  if(minutes<=0) return alert("שעת יציאה חייבת להיות אחרי שעת כניסה");
+  const data=loadData();
+  const totalH=minutes/60;
+  const r=calculatePay(totalH,data.settings);
+  data.entries.push({date,in:tIn,out:tOut,totalH,...r});
+  saveData(data);
+  alert("יום העבודה נשמר");
+  document.getElementById("dailyResult").innerHTML="";
+}
+
+// ===== MONTHLY =====
+function calculateMonthly(){
+  const month=document.getElementById("monthPicker").value;
+  if(!month) return;
+  const data=loadData();
+  let totalH=0,totalPay=0;
+  data.entries.forEach(e=>{ if(e.date.startsWith(month)){ totalH+=e.totalH; totalPay+=e.pay; }});
+  document.getElementById("monthlyResult").innerHTML=`
+    ⏱ סה״כ שעות: ${round(totalH)}<br>
+    💰 שכר חודשי מצטבר: ₪${round(totalPay)}
+  `;
+  renderMonthlyChart();
+}
+
+// ===== WEEKLY =====
+function renderWeeklyChart(){
+  const data=loadData();
+  if(!data.entries.length) return;
+  const today=new Date();
+  const start=new Date(today); start.setDate(today.getDate()-6);
+  const weekEntries=data.entries.filter(e=>{ const d=new Date(e.date); return d>=start && d<=today; });
+  const labels=weekEntries.map(e=>e.date.split("-")[2]);
+  const basePay=weekEntries.map(e=>round(e.base*data.settings.rate));
+  const ot125Pay=weekEntries.map(e=>round(e.ot125*data.settings.rate*1.25));
+  const ot150Pay=weekEntries.map(e=>round(e.ot150*data.settings.rate*1.5));
+  if(weeklyChart) weeklyChart.destroy();
+  const ctx=document.getElementById("weeklyChart").getContext("2d");
+  weeklyChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:labels,datasets:[
+      {label:'בסיס', data:basePay, backgroundColor:'#2196f3'},
+      {label:'125%', data:ot125Pay, backgroundColor:'#ff9800'},
+      {label:'150%', data:ot150Pay, backgroundColor:'#f44336'}
+    ]},
+    options:{responsive:true,scales:{y:{beginAtZero:true}}}
+  });
+}
+
+// ===== HISTORY =====
+function renderHistory(){
+  const data=loadData();
+  const div=document.getElementById("historyList");
+  div.innerHTML="";
+  data.entries.forEach(e=>{
+    const color=e.ot150>0?'#f44336':e.ot125>0?'#ff9800':'#2196f3';
+    div.innerHTML+=`<div class="entry" style="color:${color}">📅 ${e.date} | ⏰ ${e.in}-${e.out} | ⌛ ${round(e.totalH)} | 💰 ₪${round(e.pay)}</div>`;
+  });
+}
+
+// ===== SETTINGS =====
+function saveSettings(){
+  const d=loadData();
+  d.settings.baseHours=+document.getElementById("baseHours").value;
+  d.settings.ot125=+document.getElementById("ot125").value;
+  d.settings.rate=+document.getElementById("rate").value;
+  saveData(d);
+  alert("הגדרות נשמרו");
+}
+
+// ===== MONTHLY CHART =====
+function renderMonthlyChart(){
+  const month=document.getElementById("monthPicker").value || new Date().toISOString().substr(0,7);
+  const data=loadData();
+  const days=data.entries.filter(e=>e.date.startsWith(month));
+  const labels=days.map(e=>e.date.split("-")[2]);
+  const basePay=days.map(e=>round(e.base*data.settings.rate));
+  const ot125Pay=days.map(e=>round(e.ot125*data.settings.rate*1.25));
+  const ot150Pay=days.map(e=>round(e.ot150*data.settings.rate*1.5));
+  if(monthlyChart) monthlyChart.destroy();
+  const ctx=document.getElementById("monthlyChart").getContext("2d");
+  monthlyChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:labels,datasets:[
+      {label:'בסיס', data:basePay, backgroundColor:'#2196f3'},
+      {label:'125%', data:ot125Pay, backgroundColor:'#ff9800'},
+      {label:'150%', data:ot150Pay, backgroundColor:'#f44336'}
+    ]},
+    options:{responsive:true,scales:{y:{beginAtZero:true}}}
+  });
+}
+
+// ===== INIT =====
+function init(){
+  const d=loadData();
+  if(!d.name) goToPage("welcomePage");
+  else goToPage("mainMenu");
+  document.getElementById("baseHours").value=d.settings.baseHours;
+  document.getElementById("ot125").value=d.settings.ot125;
+  document.getElementById("rate").value=d.settings.rate;
+  // חישוב חודשי אוטומטי
+  calculateMonthly();
+}
+init();
+</script>
+</body>
+</html>
